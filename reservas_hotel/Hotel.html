@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ejercicio 3</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+</head>
+<body>
+    <h2>Reservas de Hotel</h2>
+    <input id="cliente" placeholder="Cliente">
+    <input id="tipo" placeholder="Tipo">
+    <input id="entrada" type="date">
+    <input id="salida" type="date">
+    <input id="estado" placeholder="Estado">
+    <input id="precio" placeholder="Precio">
+
+    <button onclick="agregar()">Agregar</button>
+    <br><br>
+
+    <table border="1">
+        <tr>
+            <th>ID</th>
+            <th>Cliente</th>
+            <th>Acciones</th>
+            <th>Entrada</th>
+            <th>Salida</th>
+            <th>Estado</th>
+            <th>Precio</th>
+            <th>Acciones</th>
+        </tr>
+        <tbody id="tabla"></tbody>
+    </table><br>
+
+    <button onclick="exportarPDF()">Exportar XML a PDF</button>
+
+    <script>
+        let reservas = [];
+        let guardadas = localStorage.getItem("reservas");
+
+        if (guardadas) {
+            reservas = JSON.parse(guardadas);
+        }
+
+        window.onload = function() {
+            let guardadas = localStorage.getItem("reservas");
+
+            if (guardadas) {
+                reservas = JSON.parse(guardadas);
+                mostrar();
+            }else{
+                fetch('reservas.xml')
+                .then(res => res.text())
+                .then(data => {
+
+                    let parser = new DOMParser();
+                    let xml = parser.parseFromString(data, "application/xml");
+                    let lista = xml.getElementsByTagName("reserva");
+
+                    for (let i = 0; i < lista.length; i++) {
+                        reservas.push({
+                            id: lista[i].getAttribute("id"),
+                            cliente: lista[i].getElementsByTagName("nombre_cliente")[0].textContent,
+                            tipo: lista[i].getElementsByTagName("tipo_hab")[0].textContent,
+                            entrada: lista[i].getElementsByTagName("fecha_entrada")[0].textContent,
+                            salida: lista[i].getElementsByTagName("fecha_salida")[0].textContent,
+                            estado: lista[i].getElementsByTagName("estado")[0].textContent,
+                            precio: lista[i].getElementsByTagName("precio")[0].textContent
+                        });
+                    }
+                    mostrar();
+                });
+            }
+        };
+
+        function mostrar() {
+            tabla.innerHTML = "";
+            reservas.forEach((r, i) => {
+                tabla.innerHTML += `
+                <tr>
+                    <td>${r.id}</td>
+                    <td>${r.cliente}</td>
+                    <td>${r.tipo}</td>
+                    <td>${r.entrada}</td>
+                    <td>${r.salida}</td>
+                    <td>${r.estado}</td>
+                    <td>$${r.precio}</td>
+                    <td>
+                        <button onclick="editar(${i})">Editar</button>
+                        <button onclick="eliminar(${i})">X</button>
+                    </td>
+                </tr>`;
+            });
+        }
+
+        function agregar() {
+            let cliente = document.getElementById("cliente").value;
+            let tipo = document.getElementById("tipo").value;
+            let entrada = document.getElementById("entrada").value;
+            let salida = document.getElementById("salida").value;
+            let estado = document.getElementById("estado").value;
+            let precio = document.getElementById("precio").value;
+
+            if (!cliente || !tipo || !entrada || !salida || !estado || !precio) {
+                alert("Llena todos los campos");
+                return;
+            }
+
+            reservas.push({
+                id: "R" + (reservas.length+1),
+                cliente, tipo, entrada, salida, estado, precio
+            });
+            localStorage.setItem("reservas", JSON.stringify(reservas));
+            mostrar();
+        }
+
+        function eliminar(i) {
+            reservas.splice(i,1);
+            localStorage.setItem("reservas", JSON.stringify(reservas));
+            mostrar();
+        }
+
+        function editar(i) {
+            let r = reservas[i];
+            cliente.value = r.cliente;
+            tipo.value = r.tipo;
+            entrada.value = r.entrada;
+            salida.value = r.salida;
+            estado.value = r.estado;
+            precio.value = r.precio;
+            localStorage.setItem("reservas", JSON.stringify(reservas));
+            eliminar(i);
+        }
+
+        function exportarPDF() {
+            const { jsPDF } = window.jspdf;
+            let doc = new jsPDF();
+
+            let y = 10;
+
+            reservas.forEach(r => {
+                doc.text(r.cliente + " - $" + r.precio, 10, y);
+                y += 10;
+            });
+
+            doc.save("reservas.pdf");
+        }
+    </script>
+</body>
+</html>

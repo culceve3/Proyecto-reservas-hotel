@@ -1,0 +1,10 @@
+<hotel>
+    <reserva id="R1">
+        <nombre_cliente>Mariana Valenzuela</nombre_cliente>
+        <tipo_hab>suite</tipo_hab>
+        <fecha_entrada>2026-04-10</fecha_entrada>
+        <fecha_salida>2026-04-15</fecha_salida>
+        <estado>confirmada</estado>
+        <precio>4500.00</precio>
+    </reserva>
+</hotel>
